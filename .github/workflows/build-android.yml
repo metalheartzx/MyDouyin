@@ -1,29 +1,48 @@
 name: Build Android APK
-on: [workflow_dispatch]
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up Go
-        uses: actions/setup-go@v5
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      # 如果 MyDouyin 是 Go 项目，保留此步骤；否则替换为项目实际使用的语言环境
+      - name: Setup Go
+        uses: actions/setup-go@v6
         with:
           go-version: 'stable'
-      - name: Set up Android SDK & NDK
-        uses: android-actions/setup-android@v3
-        with:
-          ndk-version: '25.2.9519653' # 版本号需根据项目要求调整
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager --install "ndk;27.3.13750724"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      # --- 以下为构建命令，需根据 MyDouyin 项目的实际构建方式调整 ---
+      # 如果项目有 gradlew，通常使用 ./gradlew assembleRelease 或 assembleDebug
       - name: Build APK
         run: |
-          # 这里需要执行项目文档中指定的构建命令。
-          # 由于 MyGo 框架的构建方式不明确，这可能需要查阅项目的 ROADMAP.md 或源码。
-          # 示例命令：go build -o mydouyin-android ./cmd/main.go
-          echo "请参考项目文档中的具体构建指令"
-      - name: Upload APK
+          cd android
+          ./gradlew assembleDebug
+          # 或者使用：./gradlew assembleRelease
+
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: mydouyin-android
           path: |
-            *.apk
-            # 或者实际的 APK 输出路径
+            android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

@@ -39,11 +39,15 @@ jobs:
           go install github.com/egoist/mygo/cmd/mygo@latest
           echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
-      # ===== 核心修复：为 desktop-only 文件添加构建标签 =====
+      # ===== 修复：安全检查，避免重复插入标签 =====
       - name: Add build tags for Android
         run: |
-          # 在 internal/app 目录下的所有 Go 文件顶部添加桌面平台标签
-          find internal/app -name '*.go' -exec sed -i '1s/^/\/\/go:build darwin || windows\n\n/' {} \;
+          # 检查文件第一行，如果没有 //go:build 才插入，避免语法冲突
+          find internal/app -name '*.go' -exec sh -c '
+            if ! head -n 1 "$1" | grep -q "^//go:build"; then
+              sed -i "1s/^/\/\/go:build darwin || windows\n\n/" "$1"
+            fi
+          ' _ {} \;
 
       - name: Build Android APK
         run: |

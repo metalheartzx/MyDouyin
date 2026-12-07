@@ -17,7 +17,8 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.21' # MyDouyin 要求 Go 1.21+[reference:2]
+          go-version: '1.27.3'  # 修改：使用 MyGo 框架要求的 Go 版本
+          cache: true
 
       - name: Setup Java JDK
         uses: actions/setup-java@v4
@@ -31,25 +32,22 @@ jobs:
       - name: Install NDK
         run: |
           yes | sdkmanager --licenses > /dev/null
-          sdkmanager --install "ndk;27.3.13750724" # 可按需调整版本
+          sdkmanager --install "ndk;27.3.13750724"
 
       - name: Install MyGo CLI
         run: |
           go install github.com/egoist/mygo/cmd/mygo@latest
-          # 确保 mygo 可执行文件在 PATH 中
           echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
       - name: Build Android APK
         run: |
-          # 使用 MyGo 官方命令构建 Android APK
           mygo build -platform android
-          # 如果需要仅 arm64 架构以减小体积，可使用：mygo build -platform android/arm64
+          # 如需仅 arm64 架构以减小体积，可改用：mygo build -platform android/arm64
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: mydouyin-android
-          # MyGo 默认将产物输出到 dist/android/ 目录
           path: |
             dist/android/*.apk
           if-no-files-found: error

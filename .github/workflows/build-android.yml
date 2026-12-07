@@ -1,0 +1,29 @@
+name: Build Android APK
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          ndk-version: '25.2.9519653' # 版本号需根据项目要求调整
+      - name: Build APK
+        run: |
+          # 这里需要执行项目文档中指定的构建命令。
+          # 由于 MyGo 框架的构建方式不明确，这可能需要查阅项目的 ROADMAP.md 或源码。
+          # 示例命令：go build -o mydouyin-android ./cmd/main.go
+          echo "请参考项目文档中的具体构建指令"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mydouyin-android
+          path: |
+            *.apk
+            # 或者实际的 APK 输出路径

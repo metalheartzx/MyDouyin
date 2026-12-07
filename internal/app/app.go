@@ -1,5 +1,7 @@
 // Package app is the window: the recommend feed, one video at a time, scrolled
 // with the wheel or arrow keys, and searches opened over it.
+//go:build darwin || windows
+
 package app
 
 import (

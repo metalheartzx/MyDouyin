@@ -1,9 +1,9 @@
-name: Build MyDouyin Android APK
+name: Build MyDouyin Android Phone APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ android-phone-app ]
 
 jobs:
   build:
@@ -23,7 +23,7 @@ jobs:
       - name: Setup Java JDK
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
       - name: Setup Android SDK
@@ -34,28 +34,16 @@ jobs:
           yes | sdkmanager --licenses > /dev/null
           sdkmanager --install "ndk;27.3.13750724"
 
-      - name: Install MyGo CLI
+      - name: Build Android phone APK
         run: |
-          go install github.com/egoist/mygo/cmd/mygo@latest
-          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+          chmod +x scripts/build-android-phone.sh
+          ANDROID_HOME="$ANDROID_HOME" \
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724" \
+          ./scripts/build-android-phone.sh
 
-      # ===== 核心修复：暴力清理并重写标签 =====
-      - name: Add build tags for Android
-        run: |
-          # 1. 删掉 internal/app 目录下所有已有的 //go:build 和 // +build 标签
-          find internal/app -name '*.go' -exec sed -i '/^\/\/go:build/d; /^\/\/ +build/d' {} \;
-          
-          # 2. 统一在第一行插入 !android 标签（意思是：非安卓环境下才编译这些文件）
-          find internal/app -name '*.go' -exec sed -i '1s/^/\/\/go:build !android\n\n/' {} \;
-
-      - name: Build Android APK
-        run: |
-          mygo build -platform android
-
-      - name: Upload APK Artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mydouyin-android
-          path: |
-            dist/android/*.apk
+          name: mydouyin-android-phone
+          path: phone/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

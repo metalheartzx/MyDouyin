@@ -39,15 +39,14 @@ jobs:
           go install github.com/egoist/mygo/cmd/mygo@latest
           echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
-      # ===== 修复：安全检查，避免重复插入标签 =====
+      # ===== 核心修复：暴力清理并重写标签 =====
       - name: Add build tags for Android
         run: |
-          # 检查文件第一行，如果没有 //go:build 才插入，避免语法冲突
-          find internal/app -name '*.go' -exec sh -c '
-            if ! head -n 1 "$1" | grep -q "^//go:build"; then
-              sed -i "1s/^/\/\/go:build darwin || windows\n\n/" "$1"
-            fi
-          ' _ {} \;
+          # 1. 删掉 internal/app 目录下所有已有的 //go:build 和 // +build 标签
+          find internal/app -name '*.go' -exec sed -i '/^\/\/go:build/d; /^\/\/ +build/d' {} \;
+          
+          # 2. 统一在第一行插入 !android 标签（意思是：非安卓环境下才编译这些文件）
+          find internal/app -name '*.go' -exec sed -i '1s/^/\/\/go:build !android\n\n/' {} \;
 
       - name: Build Android APK
         run: |
